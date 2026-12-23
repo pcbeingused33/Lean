@@ -809,15 +809,17 @@ namespace QuantConnect.Orders.Fills
             if (subscribedTypes.Contains(typeof(QuoteBar)))
             {
                 var quoteBar = asset.Cache.GetData<QuoteBar>();
-                if (quoteBar != null && (baseData == null || quoteBar.EndTime > baseData.EndTime))
+                // A one-sided bar's Close is the side that exists. Using it when Ask is missing
+                // fills a buy at the bid. Skip the bar and fall through to trade data.
+                if (quoteBar?.Ask != null && (baseData == null || quoteBar.EndTime > baseData.EndTime))
                 {
                     if (quoteBar.EndTime >= cutOffTime)
                     {
-                        return quoteBar.Ask?.Close ?? quoteBar.Close;
+                        return quoteBar.Ask.Close;
                     }
 
                     baseData = quoteBar;
-                    bestEffortAskPrice = quoteBar.Ask?.Close ?? quoteBar.Close;
+                    bestEffortAskPrice = quoteBar.Ask.Close;
                     message = Messages.EquityFillModel.FilledWithQuoteBarData(asset, quoteBar);
                 }
             }
@@ -918,15 +920,17 @@ namespace QuantConnect.Orders.Fills
             if (subscribedTypes.Contains(typeof(QuoteBar)))
             {
                 var quoteBar = asset.Cache.GetData<QuoteBar>();
-                if (quoteBar != null && (baseData == null || quoteBar.EndTime > baseData.EndTime))
+                // A one-sided bar's Close is the side that exists. Using it when Bid is missing
+                // fills a sell at the ask. Skip the bar and fall through to trade data.
+                if (quoteBar?.Bid != null && (baseData == null || quoteBar.EndTime > baseData.EndTime))
                 {
                     if (quoteBar.EndTime >= cutOffTime)
                     {
-                        return quoteBar.Bid?.Close ?? quoteBar.Close;
+                        return quoteBar.Bid.Close;
                     }
 
                     baseData = quoteBar;
-                    bestEffortBidPrice = quoteBar.Bid?.Close ?? quoteBar.Close;
+                    bestEffortBidPrice = quoteBar.Bid.Close;
                     message = Messages.EquityFillModel.FilledWithQuoteBarData(asset, quoteBar);
                 }
             }
